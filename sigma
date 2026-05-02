@@ -1,0 +1,126 @@
+-- HAVOC ONE-PAGE ADMIN
+
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+
+local ADMINS = {
+	["YourRobloxUsername"] = true
+}
+
+if not ADMINS[player.Name] then return end
+
+-- CREATE REMOTE IF NEEDED
+local remote = RS:FindFirstChild("HavocAdmin") or Instance.new("RemoteEvent", RS)
+remote.Name = "HavocAdmin"
+
+-- 🔥 SERVER CODE (auto inject)
+if not game:GetService("ServerScriptService"):FindFirstChild("HavocServer") then
+	local serverScript = Instance.new("Script")
+	serverScript.Name = "HavocServer"
+	serverScript.Source = [[
+		local RS = game:GetService("ReplicatedStorage")
+		local Players = game:GetService("Players")
+
+		local remote = RS:WaitForChild("HavocAdmin")
+
+		local ADMINS = {
+			["YourRobloxUsername"] = true
+		}
+
+		local function findPlayer(name)
+			if name == "" or not name then return nil end
+			name = name:lower()
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr.Name:lower():sub(1,#name) == name then
+					return plr
+				end
+			end
+		end
+
+		remote.OnServerEvent:Connect(function(admin, cmd, targetText)
+			if not ADMINS[admin.Name] then return end
+
+			local target = findPlayer(targetText) or admin
+			local char = target.Character
+			if not char then return end
+
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			local root = char:FindFirstChild("HumanoidRootPart")
+			if not hum or not root then return end
+
+			if cmd == "Speed" then hum.WalkSpeed = 60 end
+			if cmd == "Normal" then hum.WalkSpeed = 16 hum.JumpPower = 50 end
+			if cmd == "Jump" then hum.JumpPower = 120 end
+			if cmd == "Sit" then hum.Sit = true end
+			if cmd == "Freeze" then root.Anchored = true end
+			if cmd == "Unfreeze" then root.Anchored = false end
+
+			if cmd == "Fling" then
+				root.AssemblyLinearVelocity = Vector3.new(0,180,0)
+				root.AssemblyAngularVelocity = Vector3.new(90,90,90)
+			end
+
+			if cmd == "Bring" then
+				local ar = admin.Character and admin.Character:FindFirstChild("HumanoidRootPart")
+				if ar then root.CFrame = ar.CFrame * CFrame.new(0,0,-5) end
+			end
+
+			if cmd == "Invisible" then
+				for _,v in ipairs(char:GetDescendants()) do
+					if v:IsA("BasePart") and v.Name ~= "HumanoidRootPart" then
+						v.Transparency = 1
+					end
+				end
+			end
+
+			if cmd == "Visible" then
+				for _,v in ipairs(char:GetDescendants()) do
+					if v:IsA("BasePart") and v.Name ~= "HumanoidRootPart" then
+						v.Transparency = 0
+					end
+				end
+			end
+		end)
+	]]
+	serverScript.Parent = game:GetService("ServerScriptService")
+end
+
+-- 🟣 UI
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 750, 0, 450)
+frame.Position = UDim2.new(0.5, -375, 0.5, -225)
+frame.BackgroundColor3 = Color3.fromRGB(40,30,70)
+frame.BackgroundTransparency = 0.3
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,16)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,60)
+title.BackgroundTransparency = 1
+title.Text = "HAVOC ADMIN"
+title.TextScaled = true
+title.TextColor3 = Color3.new(1,1,1)
+
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(0,300,0,45)
+box.Position = UDim2.new(0,30,0,80)
+box.PlaceholderText = "Target Player"
+
+local cmds = {"Speed","Normal","Jump","Sit","Freeze","Unfreeze","Fling","Bring","Invisible","Visible"}
+
+for i,cmd in ipairs(cmds) do
+	local b = Instance.new("TextButton", frame)
+	b.Size = UDim2.new(0,200,0,45)
+	b.Position = UDim2.new(0,30 + ((i-1)%3)*230, 0,150 + math.floor((i-1)/3)*60)
+	b.Text = cmd
+	b.BackgroundColor3 = Color3.fromRGB(80,60,140)
+	b.TextColor3 = Color3.new(1,1,1)
+
+	Instance.new("UICorner", b)
+
+	b.MouseButton1Click:Connect(function()
+		remote:FireServer(cmd, box.Text)
+	end)
+end
